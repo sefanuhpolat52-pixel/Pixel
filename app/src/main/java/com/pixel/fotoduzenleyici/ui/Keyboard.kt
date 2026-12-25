@@ -15,12 +15,17 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Row1 = "qwertyuıopğü"
-private val Row2 = "asdfghjklşi"
-private val Row3 = "zxcvbnmöç"
-private val Numbers = "1234567890"
-private val Symbols = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"
-private val Extra = "★♥✓•°±×÷₺€←↑→↓─│┌┐└┘├┤┬┴┼"
+private val Row1 = listOf("q", "w", "e", "r", "t", "y", "u", "ı", "o", "p", "ğ", "ü")
+private val Row2 = listOf("a", "s", "d", "f", "g", "h", "j", "k", "l", "ş", "i")
+private val Row3 = listOf("z", "x", "c", "v", "b", "n", "m", "ö", "ç")
+private val Numbers = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")
+private val Symbols = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~".map { it.toString() }
+private val Extra = listOf("★", "♥", "✓", "•", "°", "±", "×", "÷", "₺", "€", "←", "↑", "→", "↓", "─", "│", "┌", "┐", "└", "┘", "├", "┤", "┬", "┴", "┼")
+
+private val UpperMap = mapOf(
+    "i" to "İ", "ı" to "I", "ğ" to "Ğ", "ü" to "Ü",
+    "ş" to "Ş", "ö" to "Ö", "ç" to "Ç"
+)
 
 @Composable
 fun PixelKeyboard(
@@ -31,6 +36,14 @@ fun PixelKeyboard(
     var shift by remember { mutableStateOf(false) }
     var page by remember { mutableIntStateOf(0) }
 
+    fun send(base: String) {
+        if (shift && base.length == 1) {
+            onKey(UpperMap[base] ?: base.uppercase())
+        } else {
+            onKey(base)
+        }
+    }
+
     Column(
         Modifier
             .fillMaxWidth()
@@ -38,38 +51,25 @@ fun PixelKeyboard(
             .padding(6.dp)
     ) {
         if (page == 0) {
-            KeyRow(Numbers.map { it.toString() }) { onKey(it) }
-            KeyRow(Row1.map { c -> applyShift(c.toString(), shift) }) { onKey(it) }
+            KeyRow(Numbers) { send(it) }
+            KeyRow(Row1) { send(it) }
+            KeyRow(Row2) { send(it) }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Box(Modifier.weight(0.5f)) {
-                    KeyRow(listOf(applyShift("i", shift))) { onKey(it) }
+                Key("⇧", weight = 1.4f, active = shift) { shift = !shift }
+                Box(Modifier.weight(8f)) {
+                    KeyRow(Row3) { send(it) }
                 }
-                Box(Modifier.weight(4f)) {
-                    KeyRow(Row2.map { c -> applyShift(c.toString(), shift) }) { onKey(it) }
-                }
-                Box(Modifier.weight(0.5f)) {
-                    KeyRow(listOf(applyShift("ı", shift))) { onKey(it) }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Key("⇧", active = shift, weight = 1.3f) { shift = !shift }
-                Box(Modifier.weight(6f)) {
-                    KeyRow(Row3.map { c -> applyShift(c.toString(), shift) }) { onKey(it) }
-                }
-                Key("⌫", weight = 1.3f) { onBackspace() }
+                Key("⌫", weight = 1.4f) { onBackspace() }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Key("123", weight = 1.4f) { page = 1 }
-                Key("boşluk", weight = 4f) { onKey(" ") }
+                Key("boşluk", weight = 5f) { onKey(" ") }
                 Key("↵", weight = 1.4f) { onNewline() }
             }
         } else {
-            val chunks = Symbols.chunked(10)
-            chunks.forEach { line ->
-                KeyRow(line.map { it.toString() }) { onKey(it) }
-            }
-            KeyRow(Extra.chunked(6).map { it.joinToString("") }) { chunk ->
-                chunk.forEach { c -> onKey(c.toString()) }
+            Symbols.chunked(10).forEach { line -> KeyRow(line) { onKey(it) } }
+            Extra.chunked(7).forEach { line ->
+                KeyRow(line) { key -> onKey(key) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Key("abc", weight = 1.4f) { page = 0 }
@@ -80,9 +80,6 @@ fun PixelKeyboard(
     }
 }
 
-private fun applyShift(s: String, shift: Boolean): String =
-    if (shift && s.length == 1) s.uppercase().replace("İ", "İ") else s
-
 @Composable
 private fun KeyRow(keys: List<String>, onKey: (String) -> Unit) {
     Row(
@@ -91,8 +88,8 @@ private fun KeyRow(keys: List<String>, onKey: (String) -> Unit) {
             .padding(vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        keys.forEach { k ->
-            Key(k, weight = 1f) { onKey(k) }
+        keys.forEach { key ->
+            Key(key, weight = 1f) { onKey(key) }
         }
     }
 }
