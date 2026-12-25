@@ -38,11 +38,10 @@ object TextRenderer {
         val totalHeight = lineHeight * lines.size
         val expand = block * PixelFont.weightExtra(layer.fontStyle, layer.weight)
 
-        val paint = Paint().apply {
-            isAntiAlias = false
-            style = Paint.Style.FILL
-            color = argb(layer.color, layer.alpha)
-        }
+        val paint = Paint()
+        paint.isAntiAlias = false
+        paint.style = Paint.Style.FILL
+        paint.color = argb(layer.color, layer.alpha)
 
         canvas.save()
         canvas.translate(layer.x * canvasWidth, layer.y * canvasHeight)
@@ -51,18 +50,23 @@ object TextRenderer {
 
         if (layer.shadow.enabled) {
             val shadowPaint = Paint(paint)
-            shadowPaint.color = argb(layer.shadow.color, layer.alpha)
             val ox = layer.shadow.dx * canvasWidth
             val oy = layer.shadow.dy * canvasHeight
-            val passes = 3
-            for (i in 0 until passes) {
-                val f = 1f - i * (0.35f * layer.shadow.blur)
-                shadowPaint.alpha = (argb(layer.shadow.color, layer.alpha) ushr 24) * f
-                drawLines(canvas, lines, widths, maxWidth, lineHeight, totalHeight, block, adv, expand, layer.align, shadowPaint, ox, oy)
+            val baseAlpha = ((argb(layer.shadow.color, layer.alpha) ushr 24) and 0xFF).toFloat()
+            for (pass in 0 until 3) {
+                val fade = 1f - pass * (0.35f * layer.shadow.blur)
+                shadowPaint.alpha = (baseAlpha * fade).toInt().coerceIn(0, 255)
+                drawLines(
+                    canvas, lines, widths, maxWidth, lineHeight, totalHeight,
+                    block, adv, expand, layer.align, shadowPaint, ox, oy
+                )
             }
         }
 
-        drawLines(canvas, lines, widths, maxWidth, lineHeight, totalHeight, block, adv, expand, layer.align, paint, 0f, 0f)
+        drawLines(
+            canvas, lines, widths, maxWidth, lineHeight, totalHeight,
+            block, adv, expand, layer.align, paint, 0f, 0f
+        )
         canvas.restore()
     }
 
@@ -96,7 +100,13 @@ object TextRenderer {
                         if (bit == '#') {
                             val left = gx + col * block - expand + offX
                             val top = topY + row * block - expand + offY
-                            canvas.drawRect(left, top, left + block + expand * 2f, top + block + expand * 2f, paint)
+                            canvas.drawRect(
+                                left,
+                                top,
+                                left + block + expand * 2f,
+                                top + block + expand * 2f,
+                                paint
+                            )
                         }
                     }
                 }
@@ -105,7 +115,7 @@ object TextRenderer {
     }
 
     fun argb(color: Long, alpha: Float): Int {
-        val a = ((color ushr 24) and 0xFF) * alpha
-        return ((a.toInt().coerceIn(0, 255)) shl 24) or (color and 0xFFFFFF).toInt()
+        val a = (((color ushr 24) and 0xFF) * alpha).toInt().coerceIn(0, 255)
+        return (a shl 24) or (color and 0xFFFFFF).toInt()
     }
 }
