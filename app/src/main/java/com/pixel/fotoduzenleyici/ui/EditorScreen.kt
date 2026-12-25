@@ -13,16 +13,23 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Redo
+import androidx.compose.material.icons.filled.SaveAlt
+import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -31,11 +38,13 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pixel.fotoduzenleyici.EditorViewModel
+import com.pixel.fotoduzenleyici.data.Project
 import com.pixel.fotoduzenleyici.text.TextRenderer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -53,6 +62,7 @@ fun EditorScreen(
     val photo = vm.photo
 
     LaunchedEffect(projectId) { vm.open(projectId) }
+
     BackHandler {
         vm.saveNow()
         onBack()
@@ -76,7 +86,8 @@ fun EditorScreen(
     fun onExportClick() {
         val needsPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
             ContextCompat.checkSelfPermission(
-                context, Manifest.permission.WRITE_EXTERNAL_STORAGE
+                context,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE
             ) != PackageManager.PERMISSION_GRANTED
         if (needsPermission) {
             permissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
@@ -93,7 +104,7 @@ fun EditorScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            IconButton(onClick = { vm.saveNow(); onBack() }) {
+            IconBox { vm.saveNow(); onBack() } {
                 Icon(Icons.Filled.ArrowBack, "Geri", tint = TextMain)
             }
             Text(
@@ -102,19 +113,21 @@ fun EditorScreen(
                 fontSize = 14.sp,
                 modifier = Modifier.weight(1f)
             )
-            IconButton(onClick = { vm.undo() }, enabled = vm.canUndo) {
+            IconBox(onClick = { vm.undo() }, enabled = vm.canUndo) {
                 Icon(
-                    Icons.Filled.Undo, "Geri al",
+                    Icons.Filled.Undo,
+                    "Geri al",
                     tint = if (vm.canUndo) TextMain else TextDim
                 )
             }
-            IconButton(onClick = { vm.redo() }, enabled = vm.canRedo) {
+            IconBox(onClick = { vm.redo() }, enabled = vm.canRedo) {
                 Icon(
-                    Icons.Filled.Redo, "İleri al",
+                    Icons.Filled.Redo,
+                    "İleri al",
                     tint = if (vm.canRedo) TextMain else TextDim
                 )
             }
-            IconButton(onClick = onExportClick) {
+            IconBox(onClick = { onExportClick() }) {
                 Icon(Icons.Filled.SaveAlt, "Kaydet", tint = Accent)
             }
         }
@@ -127,14 +140,14 @@ fun EditorScreen(
             }
         }
 
-        ToolbarRow(vm, onExportClick)
+        ToolbarRow(vm) { onExportClick() }
 
         if (vm.panelOpen) {
             StylePanel(vm)
         }
 
         if (vm.keyboardVisible) {
-            com.pixel.fotoduzenleyici.ui.PixelKeyboard(
+            PixelKeyboard(
                 onKey = { vm.type(it) },
                 onBackspace = { vm.backspace() },
                 onNewline = { vm.newline() }
@@ -144,25 +157,31 @@ fun EditorScreen(
 }
 
 @Composable
-private fun IconButton(onClick: () -> Unit, enabled: Boolean = true, content: @Composable () -> Unit) {
+private fun IconBox(
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    content: @Composable () -> Unit
+) {
     Box(
         Modifier
             .size(40.dp)
-            .background(Color.Transparent)
             .pointerInput(enabled) {
                 if (enabled) detectTapGestures { onClick() }
             },
         contentAlignment = Alignment.Center
-    ) { content() }
+    ) {
+        content()
+    }
 }
 
 @Composable
 private fun BoxScope.PhotoCanvas(
     vm: EditorViewModel,
     photo: android.graphics.Bitmap,
-    project: com.pixel.fotoduzenleyici.data.Project
+    project: Project
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        val density = LocalDensity.current
         val containerW = constraints.maxWidth.toFloat()
         val containerH = constraints.maxHeight.toFloat()
         val aspect = photo.width.toFloat() / photo.height.toFloat()
@@ -180,11 +199,10 @@ private fun BoxScope.PhotoCanvas(
 
         Box(
             Modifier
-                .offset(x = with(androidx.compose.ui.platform.LocalDensity.current) { offX.toDp() },
-                        y = with(androidx.compose.ui.platform.LocalDensity.current) { offY.toDp() })
+                .offset(x = with(density) { offX.toDp() }, y = with(density) { offY.toDp() })
                 .size(
-                    with(androidx.compose.ui.platform.LocalDensity.current) { drawW.toDp() },
-                    with(androidx.compose.ui.platform.LocalDensity.current) { drawH.toDp() }
+                    width = with(density) { drawW.toDp() },
+                    height = with(density) { drawH.toDp() }
                 )
         ) {
             Image(
@@ -200,30 +218,30 @@ private fun BoxScope.PhotoCanvas(
                 vm.layers.forEach { layer ->
                     if (!layer.visible) {
                         vm.bounds.remove(layer.id)
-                        return@forEach
-                    }
-                    val tw = TextRenderer.textWidth(layer, w)
-                    val th = TextRenderer.textHeight(layer, w)
-                    vm.bounds[layer.id] = Rect(
-                        layer.x * w - tw / 2f,
-                        layer.y * h - th / 2f,
-                        layer.x * w + tw / 2f,
-                        layer.y * h + th / 2f
-                    )
-                    drawIntoCanvas { canvas ->
-                        TextRenderer.draw(canvas.nativeCanvas, layer, w, h)
-                    }
-                    if (layer.id == vm.selectedId) {
-                        val pad = 6f
-                        drawRect(
-                            color = Accent,
-                            topLeft = Offset(
-                                layer.x * w - tw / 2f - pad,
-                                layer.y * h - th / 2f - pad
-                            ),
-                            size = androidx.compose.ui.geometry.Size(tw + pad * 2, th + pad * 2),
-                            style = Stroke(width = 2f)
+                    } else {
+                        val tw = TextRenderer.textWidth(layer, w)
+                        val th = TextRenderer.textHeight(layer, w)
+                        vm.bounds[layer.id] = Rect(
+                            layer.x * w - tw / 2f,
+                            layer.y * h - th / 2f,
+                            layer.x * w + tw / 2f,
+                            layer.y * h + th / 2f
                         )
+                        drawIntoCanvas { canvas ->
+                            TextRenderer.draw(canvas.nativeCanvas, layer, w, h)
+                        }
+                        if (layer.id == vm.selectedId) {
+                            val pad = 6f
+                            drawRect(
+                                color = Accent,
+                                topLeft = Offset(
+                                    layer.x * w - tw / 2f - pad,
+                                    layer.y * h - th / 2f - pad
+                                ),
+                                size = Size(tw + pad * 2, th + pad * 2),
+                                style = Stroke(width = 2f)
+                            )
+                        }
                     }
                 }
             }
@@ -238,7 +256,9 @@ private fun BoxScope.PhotoCanvas(
                     while (x <= size.width) {
                         drawLine(
                             Color.White.copy(alpha = project.gridAlpha),
-                            Offset(x, 0f), Offset(x, size.height), stroke
+                            Offset(x, 0f),
+                            Offset(x, size.height),
+                            stroke
                         )
                         x += stepX
                     }
@@ -246,19 +266,23 @@ private fun BoxScope.PhotoCanvas(
                     while (y <= size.height) {
                         drawLine(
                             Color.White.copy(alpha = project.gridAlpha),
-                            Offset(0f, y), Offset(size.width, y), stroke
+                            Offset(0f, y),
+                            Offset(size.width, y),
+                            stroke
                         )
                         y += stepY
                     }
                     drawLine(
                         Color(0xFFFFD54F).copy(alpha = 0.85f),
                         Offset(size.width / 2f, 0f),
-                        Offset(size.width / 2f, size.height), stroke
+                        Offset(size.width / 2f, size.height),
+                        stroke
                     )
                     drawLine(
                         Color(0xFFFFD54F).copy(alpha = 0.85f),
                         Offset(0f, size.height / 2f),
-                        Offset(size.width, size.height / 2f), stroke
+                        Offset(size.width, size.height / 2f),
+                        stroke
                     )
                 }
             }
@@ -267,9 +291,7 @@ private fun BoxScope.PhotoCanvas(
                 Modifier
                     .matchParentSize()
                     .pointerInput(Unit) {
-                        detectTapGestures { point ->
-                            vm.select(vm.hitTest(point))
-                        }
+                        detectTapGestures { point -> vm.select(vm.hitTest(point)) }
                     }
                     .pointerInput(Unit) {
                         detectTransformGestures { _, pan, zoom, rotation ->
@@ -287,7 +309,7 @@ private fun BoxScope.PhotoCanvas(
 }
 
 @Composable
-private fun ToolbarRow(vm: EditorViewModel, onExportClick: () -> Unit) {
+private fun ToolbarRow(vm: EditorViewModel, onExport: () -> Unit) {
     val project = vm.project ?: return
     Row(
         Modifier
@@ -299,10 +321,11 @@ private fun ToolbarRow(vm: EditorViewModel, onExportClick: () -> Unit) {
     ) {
         ToolButton("Izgara", project.gridEnabled) { vm.setGrid(!project.gridEnabled) }
         ToolButton("Yapıştır", project.snap) { vm.setSnap(!project.snap) }
-        ToolButton("Ortala") { vm.centerSelected() }
+        ToolButton("Ortala", false) { vm.centerSelected() }
         Spacer(Modifier.weight(1f))
         ToolButton("Katmanlar", vm.panelOpen) { vm.panelOpen = !vm.panelOpen }
         ToolButton("Yazı ekle", true) { vm.addLayer() }
+        ToolButton("Kaydet", false) { onExport() }
     }
 }
 
@@ -310,7 +333,10 @@ private fun ToolbarRow(vm: EditorViewModel, onExportClick: () -> Unit) {
 private fun ToolButton(label: String, active: Boolean, onClick: () -> Unit) {
     Box(
         Modifier
-            .background(if (active) Accent else Surface2, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+            .background(
+                if (active) Accent else Surface2,
+                RoundedCornerShape(8.dp)
+            )
             .pointerInput(Unit) { detectTapGestures { onClick() } }
             .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
