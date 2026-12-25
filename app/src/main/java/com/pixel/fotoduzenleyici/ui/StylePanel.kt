@@ -144,7 +144,10 @@ fun StylePanel(vm: EditorViewModel) {
 
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                PixelButton("Stil kaydet") { vm.savePreset("Stil " + (vm.presets.size + 1)) }
+                PixelButton(
+                    label = "Stil kaydet",
+                    onClick = { vm.savePreset("Stil " + (vm.presets.size + 1)) }
+                )
                 if (vm.presets.isNotEmpty()) {
                     Text(
                         "${vm.presets.size} kayıtlı stil",
