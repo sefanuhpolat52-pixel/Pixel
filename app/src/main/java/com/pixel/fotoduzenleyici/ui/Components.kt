@@ -70,10 +70,10 @@ fun PixelText(
 @Composable
 fun PixelButton(
     label: String,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     filled: Boolean = false,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    onClick: () -> Unit
 ) {
     Box(
         modifier = modifier
