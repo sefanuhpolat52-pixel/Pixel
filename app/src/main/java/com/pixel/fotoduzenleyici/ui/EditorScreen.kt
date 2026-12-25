@@ -104,7 +104,7 @@ fun EditorScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            IconBox { vm.saveNow(); onBack() } {
+            IconBox(onClick = { vm.saveNow(); onBack() }) {
                 Icon(Icons.Filled.ArrowBack, "Geri", tint = TextMain)
             }
             Text(
