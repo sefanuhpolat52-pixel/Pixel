@@ -6,7 +6,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -20,7 +25,11 @@ private val Row2 = listOf("a", "s", "d", "f", "g", "h", "j", "k", "l", "ş", "i"
 private val Row3 = listOf("z", "x", "c", "v", "b", "n", "m", "ö", "ç")
 private val Numbers = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")
 private val Symbols = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~".map { it.toString() }
-private val Extra = listOf("★", "♥", "✓", "•", "°", "±", "×", "÷", "₺", "€", "←", "↑", "→", "↓", "─", "│", "┌", "┐", "└", "┘", "├", "┤", "┬", "┴", "┼")
+private val Extra = listOf(
+    "★", "♥", "✓", "•", "°", "±", "×", "÷", "₺", "€",
+    "←", "↑", "→", "↓", "─", "│", "┌", "┐", "└", "┘",
+    "├", "┤", "┬", "┴", "┼"
+)
 
 private val UpperMap = mapOf(
     "i" to "İ", "ı" to "I", "ğ" to "Ğ", "ü" to "Ü",
@@ -67,9 +76,11 @@ fun PixelKeyboard(
                 Key("↵", weight = 1.4f) { onNewline() }
             }
         } else {
-            Symbols.chunked(10).forEach { line -> KeyRow(line) { onKey(it) } }
+            Symbols.chunked(10).forEach { line ->
+                KeyRow(line) { onKey(it) }
+            }
             Extra.chunked(7).forEach { line ->
-                KeyRow(line) { key -> onKey(key) }
+                KeyRow(line) { onKey(it) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Key("abc", weight = 1.4f) { page = 0 }
@@ -95,7 +106,7 @@ private fun KeyRow(keys: List<String>, onKey: (String) -> Unit) {
 }
 
 @Composable
-private fun Key(
+private fun RowScope.Key(
     label: String,
     weight: Float = 1f,
     active: Boolean = false,
